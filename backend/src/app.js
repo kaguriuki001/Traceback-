@@ -9,6 +9,7 @@ import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import itemRoutes from "./routes/items.js";
 import feedbackRoutes from "./routes/feedback.js";
+import adminRoutes from "./routes/admin.js";
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
@@ -27,6 +28,7 @@ const start = async () => {
   app.use("/api/auth", authRoutes);
   app.use("/api/items", itemRoutes);
   app.use("/api/feedback", feedbackRoutes);
+  app.use("/api/admin", adminRoutes);
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => console.log(`Server running on ${PORT}`));
 };
@@ -35,3 +37,4 @@ start().catch((err) => {
   console.error("Failed to start server:", err);
   process.exit(1);
 });
+

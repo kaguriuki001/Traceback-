@@ -8,11 +8,13 @@ import Dashboard from "./components/Dashboard.jsx";
 import ItemForm from "./components/ItemForm.jsx";
 import ItemList from "./components/ItemList.jsx";
 import FeedbackForm from "./components/FeedbackForm.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
 const TITLES = {
   dashboard: ["Dashboard", "Overview of reported items"],
   items: ["Items", "Report and browse items"],
   feedback: ["Feedback", "Tell us how it is working"],
   login: ["Login", "Login with your @ksg.ac.ke email to post or claim"],
+  admin: ["Admin", "Manage users, items and feedback"],
 };
 function Shell() {
   const { user, logout } = useAuth();
@@ -20,7 +22,7 @@ function Shell() {
   const [page, setPage] = useState("dashboard");
   const [refreshKey, setRefreshKey] = useState(0);
   const go = (p) => { setPage(p); if (track) track(p); };
-  const canPost = Boolean(user && isKsgEmail(user.email));
+  const canPost = Boolean(user && (user.role === "admin" || isKsgEmail(user.email)));
   const navBtn = (key, label) => (
     <button key={key} className={page === key ? "nav-item active" : "nav-item"} onClick={() => go(key)}>{label}</button>
   );
@@ -34,6 +36,7 @@ function Shell() {
           {navBtn("dashboard", "Dashboard")}
           {navBtn("items", "Items")}
           {navBtn("feedback", "Feedback")}
+          {user?.role === "admin" && navBtn("admin", "Admin")}
         </nav>
         <div className="side-footer">
           {user ? (
@@ -76,6 +79,8 @@ function Shell() {
           <ItemList refreshKey={refreshKey} />
         </>)}
         {page === "feedback" && <FeedbackForm />}
+        {page === "admin" && user?.role === "admin" && <AdminPanel />}
+        {page === "admin" && user?.role !== "admin" && <div className="card"><p className="error">Admin only.</p></div>}
       </div>
     </div>
   );
@@ -83,3 +88,4 @@ function Shell() {
 export default function App() {
   return (<AuthProvider><Shell /></AuthProvider>);
 }
+

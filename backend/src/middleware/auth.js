@@ -20,6 +20,7 @@ export const protect = (req, res, next) => {
 };
 
 export const requireKsgEmail = (req, res, next) => {
+  if (req.user?.role === "admin") return next();
   if (!isKsgEmail(req.user?.email)) {
     return res.status(403).json({ msg: "Only @ksg.ac.ke email accounts can post or claim. Login or register with your KSG email." });
   }

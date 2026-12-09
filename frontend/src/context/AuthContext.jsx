@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   });
   useEffect(() => { setAuthToken(user?.token); }, [user]);
   const save = (data) => {
-    const payload = { token: data.token, role: data.role, username: data.username, email: data.email || "" };
+    const payload = { token: data.token, id: data.id || "", role: data.role, username: data.username, email: data.email || "" };
     localStorage.setItem("ksgUser", JSON.stringify(payload));
     setUser(payload);
     return payload;
@@ -28,3 +28,4 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
 }
 export const useAuth = () => useContext(AuthContext);
+

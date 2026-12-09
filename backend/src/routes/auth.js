@@ -13,7 +13,7 @@ function sign(user) {
     process.env.JWT_SECRET,
     { expiresIn: "8h" }
   );
-  return { token, role: user.role, username: user.username, email };
+  return { token, id: user._id, role: user.role, username: user.username, email };
 }
 
 router.post("/register", async (req, res) => {
@@ -59,3 +59,4 @@ router.post("/login", async (req, res) => {
 });
 
 export default router;
+

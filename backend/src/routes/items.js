@@ -98,9 +98,35 @@ router.delete("/:id", protect, adminOnly, async (req, res) => {
   }
 });
 
+
+router.patch("/:id/reopen", protect, adminOnly, async (req, res) => {
+  try {
+    const item = await Item.findById(req.params.id);
+    if (!item) return res.status(404).json({ msg: "Item not found" });
+    await Item.updateOne({ _id: req.params.id }, { status: "open", claimedBy: "", claimedByEmail: "", claimedAt: null });
+    res.json(await Item.findById(req.params.id));
+  } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
+});
+
+router.patch("/:id", protect, async (req, res) => {
+  try {
+    const item = await Item.findById(req.params.id);
+    if (!item) return res.status(404).json({ msg: "Item not found" });
+    if (req.user.role !== "admin" && String(item.reportedBy) !== String(req.user.id))
+      return res.status(403).json({ msg: "You can only edit your own items" });
+    const fields = {};
+    if (req.body.title !== undefined) fields.title = String(req.body.title).trim();
+    if (req.body.description !== undefined) fields.description = req.body.description || "";
+    if (req.body.locationFound !== undefined) fields.locationFound = req.body.locationFound || "";
+    if (req.body.type !== undefined) fields.type = req.body.type === "lost" ? "lost" : "found";
+    await Item.updateOne({ _id: req.params.id }, fields);
+    res.json(await Item.findById(req.params.id));
+  } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
+});
 router.use((err, req, res, next) => {
   if (err) return res.status(400).json({ msg: err.message || "Upload error" });
   next();
 });
 
 export default router;
+

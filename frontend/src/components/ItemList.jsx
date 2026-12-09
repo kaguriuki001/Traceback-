@@ -9,7 +9,7 @@ export default function ItemList({ refreshKey }) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const canPost = Boolean(user && isKsgEmail(user.email));
+  const canPost = Boolean(user && (user.role === "admin" || isKsgEmail(user.email)));
   const isAdmin = user?.role === "admin";
 
   const load = async () => {
@@ -27,6 +27,8 @@ export default function ItemList({ refreshKey }) {
     try { await api.patch("/items/" + id + "/claim"); load(); }
     catch (err) { alert(err?.response?.data?.msg || "Could not claim item"); }
   };
+  const reopen = async (id) => { try { await api.patch("/items/" + id + "/reopen"); load(); } catch (err) { alert(err?.response?.data?.msg || "Could not reopen item"); } };
+  const edit = async (item) => { const title = window.prompt("Title", item.title || ""); if (title === null) return; const description = window.prompt("Description", item.description || ""); if (description === null) return; const locationFound = window.prompt("Location", item.locationFound || ""); if (locationFound === null) return; try { await api.patch("/items/" + (item._id || item.id), { title, description, locationFound }); load(); } catch (err) { alert(err?.response?.data?.msg || "Could not edit item"); } };
   const remove = async (id) => {
     if (!window.confirm("Delete this item?")) return;
     try { await api.delete("/items/" + id); load(); }
@@ -77,6 +79,8 @@ export default function ItemList({ refreshKey }) {
                 <div>{extractTags(item).slice(0, 6).map((t) => <span key={t} className="tag-chip">{t}</span>)}</div>
                 <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {canPost && status !== "claimed" && <button onClick={() => claim(item._id || item.id)}>Claim</button>}
+                  {isAdmin && status === "claimed" && <button onClick={() => reopen(item._id || item.id)}>Reopen</button>}
+                  {isAdmin && <button onClick={() => edit(item)}>Edit</button>}
                   {isAdmin && <button onClick={() => remove(item._id || item.id)}>Delete</button>}
                 </div>
               </div>
@@ -87,3 +91,4 @@ export default function ItemList({ refreshKey }) {
     </div>
   );
 }
+
