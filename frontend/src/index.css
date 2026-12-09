@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --ksg-bg: #0f172a;
   --ksg-primary: #38bdf8;
   --ksg-accent: #a78bfa;
@@ -157,47 +157,4 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(56,189,248,.45);b
 .modal-panel{background:var(--surface);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .toast{position:fixed;right:18px;bottom:18px;z-index:60;background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:12px;font-weight:600}
 @media (max-width:640px){.item-list{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}}
-/* MODERN LAYER v1 */
-:root{--modern-radius:16px;--modern-shadow:0 8px 30px rgba(15,23,42,.08)}
-body{background:linear-gradient(180deg,#f8fafc,#eef2f7)}
-:root[data-theme="dark"] body{background:linear-gradient(180deg,#020617,#0f172a)}
-.sidebar{background:linear-gradient(180deg,#0f172a,#1e293b 55%,#0f172a);box-shadow:4px 0 24px rgba(15,23,42,.18)}
-.brand-mark{background:linear-gradient(135deg,#38bdf8,#a78bfa);color:#0f172a}
-.nav-item{transition:all .18s ease}
-.nav-item:hover{transform:translateX(2px)}
-.card,.form-card,.item-card{border-radius:var(--modern-radius);box-shadow:var(--modern-shadow)}
-.btn-primary,.btn{background:linear-gradient(135deg,var(--primary),#2563eb);border-radius:10px}
-input,textarea,select{border-radius:10px}
-input:focus,textarea:focus,select:focus{outline:2px solid rgba(56,189,248,.45);border-color:#38bdf8}
-.item-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-.item-card{transition:transform .18s ease,box-shadow .18s ease;overflow:hidden}
-.item-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(15,23,42,.12)}
-.item-card img{width:100%;height:160px;object-fit:cover;border-radius:10px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.pill-lost{background:#fee2e2;color:#991b1b}
-.pill-found{background:#dcfce7;color:#166534}
-.pill-resolved{background:#dbeafe;color:#1e40af}
-.pill-neutral{background:#e2e8f0;color:#334155}
-:root[data-theme="dark"] .pill-lost{background:#450a0a;color:#fca5a5}
-:root[data-theme="dark"] .pill-found{background:#052e16;color:#86efac}
-:root[data-theme="dark"] .pill-resolved{background:#172554;color:#93c5fd}
-.tag-chip{display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,.14);color:#0369a1;font-size:12px;font-weight:600;margin:2px 4px 2px 0}
-:root[data-theme="dark"] .tag-chip{color:#7dd3fc;background:rgba(56,189,248,.18)}
-.match-badge{display:inline-flex;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800}
-.match-strong{background:#dcfce7;color:#166534}
-.match-likely{background:#fef9c3;color:#854d0e}
-.match-possible{background:#e0e7ff;color:#3730a3}
-.search-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.search-bar input{flex:1;min-width:220px;padding:12px 14px}
-.filter-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.filter-chips button{border-radius:999px;padding:8px 14px;font-weight:700}
-.filter-chips button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--modern-radius);padding:18px;box-shadow:var(--modern-shadow)}
-.stat-card .stat-value{font-size:28px;font-weight:800;line-height:1}
-.stat-card .stat-label{color:var(--muted);font-size:13px;margin-top:6px;font-weight:600}
-.empty-state{text-align:center;padding:36px 20px;color:var(--muted);border:1px dashed var(--border);border-radius:var(--modern-radius);background:var(--surface)}
-.modal-overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-.modal-panel{background:var(--surface);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
-.toast{position:fixed;right:18px;bottom:18px;z-index:60;background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:12px;font-weight:600}
-@media (max-width:640px){.item-list{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}}
+

@@ -1,13 +1,14 @@
 ﻿import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
 import api from "../api/api.js";
 import { extractTags, suggestCategory } from "../utils/aiMatch.js";
 
-export default function Dashboard({ items: propItems }) {
-  const [items, setItems] = useState(Array.isArray(propItems) ? propItems : []);
+export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
+  const { user, logout } = useAuth();
+  const [items, setItems] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (Array.isArray(propItems) && propItems.length) { setItems(propItems); return; }
     (async () => {
       try {
         const { data } = await api.get("/items");
@@ -17,7 +18,7 @@ export default function Dashboard({ items: propItems }) {
         setError("Could not load stats. Is the backend running on port 5000?");
       }
     })();
-  }, [propItems]);
+  }, [refreshKey]);
 
   const total = items.length;
   const withPhoto = items.filter((i) => i.photoUrl || i.photo || i.imageUrl || i.image).length;
@@ -27,11 +28,17 @@ export default function Dashboard({ items: propItems }) {
   const topCat = topEntry ? topEntry[0] : "-";
   const catCount = Object.keys(categories).length;
 
-  if (error) return <p className="error">{error}</p>;
-
   return (
     <div>
-      <div className="stat-grid">
+      <div className="card">
+        <h2>Dashboard</h2>
+        <p>Logged in as {user?.username || user?.name || "User"} ({user?.role || "user"})</p>
+        {mostUsedId && <p>Most used: {mostUsedId}</p>}
+        {logout && <button onClick={logout}>Logout</button>}
+        {onNavigate && <button onClick={() => onNavigate("items")} style={{ marginLeft: 8 }}>Browse items</button>}
+      </div>
+      {error ? <p className="error">{error}</p> : null}
+      <div className="stat-grid" style={{ marginTop: 16 }}>
         <div className="stat-card"><div className="stat-value">{total}</div><div className="stat-label">Total items</div></div>
         <div className="stat-card"><div className="stat-value">{withPhoto}</div><div className="stat-label">With photo</div></div>
         <div className="stat-card"><div className="stat-value">{topCat}</div><div className="stat-label">Top category</div></div>
