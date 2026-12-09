@@ -30,10 +30,11 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
     catch (err) { alert(err?.response?.data?.msg || "Could not reopen item"); }
   };
 
-  const total = items.length;
-  const withPhotoItems = items.filter((i) => photoUrl(i.photo || i.photoUrl || i.imageUrl || i.image));
+  const openItems = items.filter((i) => (i.status || "open").toLowerCase() !== "claimed");
+  const total = openItems.length;
+  const withPhotoItems = openItems.filter((i) => photoUrl(i.photo || i.photoUrl || i.imageUrl || i.image));
   const categories = {};
-  items.forEach((i) => { const c = suggestCategory(i); categories[c] = (categories[c] || 0) + 1; });
+  openItems.forEach((i) => { const c = suggestCategory(i); categories[c] = (categories[c] || 0) + 1; });
   const topEntry = Object.entries(categories).sort((a, b) => b[1] - a[1])[0];
   const topCat = topEntry ? topEntry[0] : "-";
   const catCount = Object.keys(categories).length;
@@ -59,7 +60,7 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
       </div>
       {error ? <p className="error">{error}</p> : null}
       <div className="stat-grid" style={{ marginTop: 16 }}>
-        <div className="stat-card"><div className="stat-value">{total}</div><div className="stat-label">Total items</div></div>
+        <div className="stat-card"><div className="stat-value">{total}</div><div className="stat-label">Open items</div></div>
         <div className="stat-card"><div className="stat-value">{withPhotoItems.length}</div><div className="stat-label">With photo</div></div>
         <div className="stat-card"><div className="stat-value">{topCat}</div><div className="stat-label">Top category</div></div>
         <div className="stat-card"><div className="stat-value">{catCount}</div><div className="stat-label">Categories</div></div>
@@ -82,7 +83,7 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
       </div>
       <div className="card">
         <h3>Recent items</h3>
-        {items.length === 0 ? <p>No items yet.</p> : items.slice(0, 5).map((item) => {
+        {openItems.length === 0 ? <p>No items yet.</p> : openItems.slice(0, 5).map((item) => {
           const src = photoUrl(item.photo || item.photoUrl || item.imageUrl || item.image);
           return (
             <div key={item._id || item.id} style={{ marginBottom: 10, display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -102,3 +103,4 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
     </div>
   );
 }
+

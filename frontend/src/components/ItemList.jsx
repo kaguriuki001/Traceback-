@@ -42,6 +42,7 @@ export default function ItemList({ refreshKey }) {
     if (filter === "lost" && type !== "lost") return false;
     if (filter === "found" && type !== "found") return false;
     if (filter === "claimed" && status !== "claimed") return false;
+    if (filter !== "claimed" && status === "claimed") return false; // auto-remove claimed from main lists
     if (!q) return true;
     return [i.title, i.description, i.locationFound, suggestCategory(i)].join(" ").toLowerCase().includes(q);
   });
@@ -91,4 +92,5 @@ export default function ItemList({ refreshKey }) {
     </div>
   );
 }
+
 
