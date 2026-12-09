@@ -18,11 +18,15 @@ export default function AdminPanel() {
   };
   useEffect(() => { load(); }, []);
 
-  const delUser = async (id) => { if (window.confirm("Delete this user?")) { await api.delete("/admin/users/" + id); load(); } };
-  const setRole = async (id, role) => { await api.patch("/admin/users/" + id + "/role", { role }); load(); };
-  const delFeedback = async (id) => { if (window.confirm("Delete this feedback?")) { await api.delete("/admin/feedback/" + id); load(); } };
-  const delItem = async (id) => { if (window.confirm("Delete this item?")) { await api.delete("/items/" + id); load(); } };
-  const reopen = async (id) => { await api.patch("/items/" + id + "/reopen"); load(); };
+  const run = async (fn) => {
+    try { await fn(); load(); }
+    catch (err) { alert(err?.response?.data?.msg || "Action failed"); }
+  };
+  const delUser = (id) => { if (window.confirm("Delete this user?")) run(() => api.delete("/admin/users/" + id)); };
+  const setRole = (id, role) => run(() => api.patch("/admin/users/" + id + "/role", { role }));
+  const delFeedback = (id) => { if (window.confirm("Delete this feedback?")) run(() => api.delete("/admin/feedback/" + id)); };
+  const delItem = (id) => { if (window.confirm("Delete this item?")) run(() => api.delete("/items/" + id)); };
+  const reopen = (id) => run(() => api.patch("/items/" + id + "/reopen"));
 
   return (
     <div>

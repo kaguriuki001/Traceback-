@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { protect, requireKsgEmail, adminOnly } from "../middleware/auth.js";
 import { logIP } from "../middleware/ipLogger.js";
 import { Item } from "../models/index.js";
+import { getDB } from "../config/db.js";
 
 const router = express.Router();
 const __filename = fileURLToPath(import.meta.url);
@@ -32,8 +33,7 @@ const upload = multer({
 router.post("/", protect, requireKsgEmail, upload.single("photo"), logIP, async (req, res) => {
   try {
     const { title, description, locationFound, type } = req.body;
-    if (!title || !String(title).trim())
-      return res.status(400).json({ msg: "Title is required" });
+    if (!title || !String(title).trim()) return res.status(400).json({ msg: "Title is required" });
     const photo = req.file ? "/uploads/" + req.file.filename : (req.body.photo || "");
     const item = await Item.create({
       title: String(title).trim(),
@@ -48,56 +48,24 @@ router.post("/", protect, requireKsgEmail, upload.single("photo"), logIP, async 
       ipAddress: req.ipAddress || req.ip || "",
     });
     res.status(201).json(item);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ msg: "Server error" });
-  }
+  } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
 
 router.get("/", async (req, res) => {
-  try {
-    const items = await Item.find({});
-    res.json(items);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ msg: "Server error" });
-  }
+  try { res.json(await Item.find({})); }
+  catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
 
 router.patch("/:id/claim", protect, requireKsgEmail, async (req, res) => {
   try {
     const item = await Item.findById(req.params.id);
     if (!item) return res.status(404).json({ msg: "Item not found" });
-    if (item.status === "claimed")
-      return res.status(400).json({ msg: "Item already claimed" });
-    const fields = {
-      status: "claimed",
-      claimedBy: req.user.id,
-      claimedByEmail: req.user.email || "",
-      claimedAt: new Date(),
-    };
+    if (item.status === "claimed") return res.status(400).json({ msg: "Item already claimed" });
+    const fields = { status: "claimed", claimedBy: req.user.id, claimedByEmail: req.user.email || "", claimedAt: new Date() };
     await Item.updateOne({ _id: req.params.id }, fields);
-    const updated = await Item.findById(req.params.id);
-    res.json(updated || { ...item, ...fields });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ msg: "Server error" });
-  }
+    res.json(await Item.findById(req.params.id));
+  } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
-
-router.delete("/:id", protect, adminOnly, async (req, res) => {
-  try {
-    const item = await Item.findById(req.params.id);
-    if (!item) return res.status(404).json({ msg: "Item not found" });
-    if (typeof Item.deleteOne === "function") await Item.deleteOne({ _id: req.params.id });
-    else if (typeof Item.remove === "function") await Item.remove({ _id: req.params.id });
-    res.json({ msg: "Item deleted" });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ msg: "Server error" });
-  }
-});
-
 
 router.patch("/:id/reopen", protect, adminOnly, async (req, res) => {
   try {
@@ -123,10 +91,18 @@ router.patch("/:id", protect, async (req, res) => {
     res.json(await Item.findById(req.params.id));
   } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
+
+router.delete("/:id", protect, adminOnly, async (req, res) => {
+  try {
+    const removed = await getDB().items.remove({ _id: req.params.id }, { multi: false });
+    if (!removed) return res.status(404).json({ msg: "Item not found or already deleted" });
+    res.json({ msg: "Item deleted", removed });
+  } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
+});
+
 router.use((err, req, res, next) => {
   if (err) return res.status(400).json({ msg: err.message || "Upload error" });
   next();
 });
 
 export default router;
-

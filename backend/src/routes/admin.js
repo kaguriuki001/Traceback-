@@ -40,8 +40,9 @@ router.patch("/users/:id/role", async (req, res) => {
 router.delete("/users/:id", async (req, res) => {
   try {
     if (req.params.id === req.user.id) return res.status(400).json({ msg: "You cannot delete yourself" });
-    await getDB().users.remove({ _id: req.params.id }, { multi: false });
-    res.json({ msg: "User deleted" });
+    const removed = await getDB().users.remove({ _id: req.params.id }, { multi: false });
+    if (!removed) return res.status(404).json({ msg: "User not found or already deleted" });
+    res.json({ msg: "User deleted", removed });
   } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
 
@@ -52,8 +53,9 @@ router.get("/feedback", async (req, res) => {
 
 router.delete("/feedback/:id", async (req, res) => {
   try {
-    await getDB().feedback.remove({ _id: req.params.id }, { multi: false });
-    res.json({ msg: "Feedback deleted" });
+    const removed = await getDB().feedback.remove({ _id: req.params.id }, { multi: false });
+    if (!removed) return res.status(404).json({ msg: "Feedback not found or already deleted" });
+    res.json({ msg: "Feedback deleted", removed });
   } catch (e) { console.error(e); res.status(500).json({ msg: "Server error" }); }
 });
 
