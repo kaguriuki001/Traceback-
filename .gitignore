@@ -4,3 +4,4 @@ dist/
 *.bak
 backend/data/
 *.bak*
+backend/uploads/

@@ -1,89 +1,89 @@
-﻿import { useEffect, useMemo, useState } from "react";
-import api from "../api/api.js";
-import { extractTags, suggestCategory, matchesSearch, findMatches, matchLabel } from "../utils/aiMatch.js";
+﻿import { useEffect, useState } from "react";
+import api, { photoUrl, isKsgEmail } from "../api/api.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { extractTags, suggestCategory } from "../utils/aiMatch.js";
 
 export default function ItemList({ refreshKey }) {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [selected, setSelected] = useState(null);
+  const canPost = Boolean(user && isKsgEmail(user.email));
+  const isAdmin = user?.role === "admin";
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await api.get("/items");
-        setItems(Array.isArray(data) ? data : []);
-        setError("");
-      } catch {
-        setError("Could not load items. Is the backend running on port 5000?");
-      }
-    })();
-  }, [refreshKey]);
+  const load = async () => {
+    try {
+      const { data } = await api.get("/items");
+      setItems(Array.isArray(data) ? data : []);
+      setError("");
+    } catch {
+      setError("Could not load items.");
+    }
+  };
+  useEffect(() => { load(); }, [refreshKey]);
 
-  const matchesFor = (item) =>
-    findMatches(item, items.filter((o) => String(o._id || o.id) !== String(item._id || item.id)));
+  const claim = async (id) => {
+    try { await api.patch("/items/" + id + "/claim"); load(); }
+    catch (err) { alert(err?.response?.data?.msg || "Could not claim item"); }
+  };
+  const remove = async (id) => {
+    if (!window.confirm("Delete this item?")) return;
+    try { await api.delete("/items/" + id); load(); }
+    catch (err) { alert(err?.response?.data?.msg || "Could not delete item"); }
+  };
 
-  const filtered = useMemo(() => {
-    let list = items.filter((item) => matchesSearch(item, query));
-    if (filter === "likely") list = list.filter((item) => matchesFor(item).length > 0);
-    return list;
-  }, [items, query, filter]);
+  const q = search.toLowerCase();
+  const visible = items.filter((i) => {
+    const type = (i.type || "found").toLowerCase();
+    const status = (i.status || "open").toLowerCase();
+    if (filter === "lost" && type !== "lost") return false;
+    if (filter === "found" && type !== "found") return false;
+    if (filter === "claimed" && status !== "claimed") return false;
+    if (!q) return true;
+    return [i.title, i.description, i.locationFound, suggestCategory(i)].join(" ").toLowerCase().includes(q);
+  });
 
-  if (error) return <p className="error">{error}</p>;
-  const photoSrc = (item) => item.photoUrl || item.photo || item.imageUrl || item.image || "";
-  const matchClass = (s) => (s >= 85 ? "match-strong" : s >= 70 ? "match-likely" : "match-possible");
   return (
-    <div className="card">
-      <h3>Items ({filtered.length})</h3>
+    <div>
       <div className="search-bar">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search phone, wallet, black bag..." />
+        <input placeholder="Search items, location, category..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       <div className="filter-chips">
-        <button type="button" className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All</button>
-        <button type="button" className={filter === "likely" ? "active" : ""} onClick={() => setFilter("likely")}>Likely matches</button>
+        {["all", "lost", "found", "claimed"].map((f) => (
+          <button key={f} type="button" className={filter === f ? "active" : ""} onClick={() => setFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>
+        ))}
       </div>
-      {filtered.length === 0 ? (
-        <div className="empty-state">No items yet. Try a different search.</div>
+      {error && <p className="error">{error}</p>}
+      {visible.length === 0 ? (
+        <div className="empty-state">No items found.</div>
       ) : (
         <div className="item-list">
-          {filtered.map((item) => {
-            const tags = extractTags(item).slice(0, 6);
-            const best = matchesFor(item)[0];
-            const src = photoSrc(item);
+          {visible.map((item) => {
+            const src = photoUrl(item.photo || item.photoUrl || item.imageUrl || item.image);
+            const type = (item.type || "found").toLowerCase();
+            const status = (item.status || "open").toLowerCase();
             return (
-              <article key={item._id || item.id} className="item-card" onClick={() => setSelected(item)} style={{ cursor: "pointer" }}>
-                {src ? <img src={src} alt={item.title || "Item"} /> : null}
-                <div style={{ padding: "12px" }}>
-                  <span className="pill pill-found">Found</span>{" "}
+              <div key={item._id || item.id} className="item-card card">
+                {src ? <img src={src} alt={item.title} /> : <div className="empty-state" style={{ marginBottom: 10 }}>No photo</div>}
+                <h3 style={{ margin: "8px 0 4px" }}>{item.title}</h3>
+                <div style={{ marginBottom: 6 }}>
+                  <span className={status === "claimed" ? "pill pill-resolved" : (type === "lost" ? "pill pill-lost" : "pill pill-found")}>{status === "claimed" ? "Claimed" : type}</span>{" "}
                   <span className="pill pill-neutral">{suggestCategory(item)}</span>
-                  {best ? <div style={{ marginTop: 8 }}><span className={`match-badge ${matchClass(best.score)}`}>{matchLabel(best.score)} {best.score}%</span></div> : null}
-                  <div style={{ marginTop: 8 }}><strong>{item.title}</strong></div>
-                  {item.description ? <p>{item.description}</p> : null}
-                  {item.locationFound ? <p>@ {item.locationFound}</p> : null}
-                  <div>{tags.map((t) => <span key={t} className="tag-chip">{t}</span>)}</div>
                 </div>
-              </article>
+                {item.description && <p>{item.description}</p>}
+                {item.locationFound && <p className="muted">Location: {item.locationFound}</p>}
+                {item.reportedByEmail && <p className="muted">Reported by: {item.reportedByEmail}</p>}
+                <div>{extractTags(item).slice(0, 6).map((t) => <span key={t} className="tag-chip">{t}</span>)}</div>
+                <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {canPost && status !== "claimed" && <button onClick={() => claim(item._id || item.id)}>Claim</button>}
+                  {isAdmin && <button onClick={() => remove(item._id || item.id)}>Delete</button>}
+                </div>
+              </div>
             );
           })}
         </div>
       )}
-      {selected ? (
-        <div className="modal-overlay" onClick={() => setSelected(null)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setSelected(null)}>Close</button>
-            {photoSrc(selected) ? <img src={photoSrc(selected)} alt={selected.title || "Item"} style={{ width: "100%", borderRadius: 12 }} /> : null}
-            <h3>{selected.title}</h3>
-            {selected.description ? <p>{selected.description}</p> : null}
-            {selected.locationFound ? <p>@ {selected.locationFound}</p> : null}
-            <div>{extractTags(selected).map((t) => <span key={t} className="tag-chip">{t}</span>)}</div>
-            <h4>Possible matches</h4>
-            {matchesFor(selected).length === 0 ? <p>No likely matches yet.</p> : matchesFor(selected).map((m) => (
-              <p key={m.item._id || m.item.id}><span className={`match-badge ${matchClass(m.score)}`}>{m.score}%</span> {m.item.title}</p>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

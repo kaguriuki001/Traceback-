@@ -34,7 +34,7 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
         <h2>Dashboard</h2>
         <p>Logged in as {user?.username || user?.name || "User"} ({user?.role || "user"})</p>
         {mostUsedId && <p>Most used: {mostUsedId}</p>}
-        {logout && <button onClick={logout}>Logout</button>}
+        {user && logout && <button onClick={logout}>Logout</button>}
         {onNavigate && <button onClick={() => onNavigate("items")} style={{ marginLeft: 8 }}>Browse items</button>}
       </div>
       {error ? <p className="error">{error}</p> : null}
@@ -58,3 +58,4 @@ export default function Dashboard({ mostUsedId, refreshKey, onNavigate }) {
     </div>
   );
 }
+

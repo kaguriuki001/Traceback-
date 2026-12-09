@@ -1,4 +1,4 @@
-import axios from "axios";
+﻿import axios from "axios";
 
 const host = window.location.hostname || "localhost";
 
@@ -9,6 +9,13 @@ export const API_ORIGIN = import.meta.env.VITE_API_URL
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://" + host + ":5000/api",
 });
+
+export const KSG_EMAIL_DOMAIN = "ksg.ac.ke";
+
+export function isKsgEmail(email) {
+  const e = String(email || "").toLowerCase().trim();
+  return e.endsWith("@ksg.ac.ke") || e.endsWith(".ksg.ac.ke");
+}
 
 export const setAuthToken = (token) => {
   if (token) {
