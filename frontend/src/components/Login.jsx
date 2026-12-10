@@ -1,44 +1,43 @@
 ﻿import { useState } from "react";
+import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext.jsx";
-import { isKsgEmail } from "../api/api.js";
+import { errMsg } from "../api/api.js";
 
-export default function Login({ onSuccess }) {
-  const { login, register } = useAuth();
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ username: "", email: "", password: "" });
-  const [error, setError] = useState("");
+export default function Login() {
+  const { login, googleLogin, googleEnabled } = useAuth();
+  const [form, setForm] = useState({ username: "", password: "" });
   const [busy, setBusy] = useState(false);
-  const onSubmit = async (e) => {
-    e.preventDefault(); setError(""); setBusy(true);
-    try {
-      if (mode === "register") {
-        if (!isKsgEmail(form.email)) { setError("Only @ksg.ac.ke email addresses are allowed"); return; }
-        await register(form.username.trim(), form.email.trim().toLowerCase(), form.password);
-      } else {
-        await login(form.username.trim(), form.password);
-      }
-      if (onSuccess) onSuccess();
-    } catch (err) {
-      setError(err?.response?.data?.msg || "Invalid credentials");
-    } finally { setBusy(false); }
+  const [error, setError] = useState("");
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try { await login(form.username, form.password); }
+    catch (err) { setError(errMsg(err, "Could not sign in")); }
+    finally { setBusy(false); }
   };
+
   return (
-    <div className="card">
-      <h2>KSG Lost &amp; Found - Staff Login</h2>
-      <p className="muted">Guests can browse items. Only @ksg.ac.ke accounts can post or claim.</p>
-      {error && <p className="error">{error}</p>}
-      <div className="filter-chips" style={{ marginBottom: 12 }}>
-        <button type="button" className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Log In</button>
-        <button type="button" className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Register</button>
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div className="logo big">KSG</div>
+        <h1>Lost &amp; Found Corner</h1>
+        <p className="muted">Kenya School of Government</p>
+        {error && <div className="error">{error}</div>}
+        {googleEnabled && (
+          <div className="google-wrap">
+            <GoogleLogin onSuccess={(r) => googleLogin(r.credential).catch((e) => setError(errMsg(e, "Google failed")))} onError={() => setError("Google sign-in failed")} theme="outline" size="large" width="340" text="signin_with" />
+            <div className="divider"><span>or use a username</span></div>
+          </div>
+        )}
+        <form onSubmit={submit}>
+          <label>Username</label>
+          <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+          <label>Password</label>
+          <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+          <button className="btn primary full" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+        </form>
       </div>
-      <form onSubmit={onSubmit}>
-        {mode === "register" && <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />}
-        {mode === "login" && <input placeholder="Username or KSG email" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />}
-        {mode === "register" && <input type="email" placeholder="you@ksg.ac.ke" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />}
-        <input type="password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
-        <button type="submit" disabled={busy}>{busy ? "Please wait..." : (mode === "register" ? "Register" : "Log In")}</button>
-      </form>
-      <p className="muted">Seeded admin: admin@ksg.ac.ke / AdminPass123</p>
     </div>
   );
 }

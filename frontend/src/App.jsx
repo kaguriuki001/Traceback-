@@ -1,110 +1,188 @@
-﻿import { useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
-import { useBehavior } from "./hooks/useBehavior.js";
-import { isKsgEmail } from "./api/api.js";
-import Login from "./components/Login.jsx";
-import ThemeToggle from "./components/ThemeToggle.jsx";
-import Dashboard from "./components/Dashboard.jsx";
-import ItemForm from "./components/ItemForm.jsx";
-import ItemList from "./components/ItemList.jsx";
-import FeedbackForm from "./components/FeedbackForm.jsx";
+import api, { trackEvent, getSuggestions } from "./api/api.js";
+import ItemCard from "./components/ItemCard.jsx";
+import ReportForm from "./components/ReportForm.jsx";
+import ReportLostForm from "./components/ReportLostForm.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
-
-const TITLES = {
-  dashboard: ["Dashboard", "Overview of reported items"],
-  items: ["Items", "Report and browse items"],
-  feedback: ["Feedback", "Tell us how it is working"],
-  login: ["Login", "Login with your @ksg.ac.ke email to post or claim"],
-  admin: ["Admin", "Manage users, items and feedback"],
-};
+import FeedbackModal from "./components/FeedbackModal.jsx";
+import HiddenLogin from "./components/HiddenLogin.jsx";
+import AccessibilityWidget from "./components/AccessibilityWidget.jsx";
+import QRCodeCard from "./components/QRCodeCard.jsx";
 
 function Shell() {
   const { user, logout } = useAuth();
-  const { track, mostUsedId } = useBehavior();
-  const [page, setPage] = useState("dashboard");
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [showAccount, setShowAccount] = useState(false);
-  const go = (p) => { setPage(p); setShowAccount(false); if (track) track(p); };
-  const canPost = Boolean(user && (user.role === "admin" || isKsgEmail(user.email)));
-  const navBtn = (key, label) => (
-    <button key={key} className={page === key ? "nav-item active" : "nav-item"} onClick={() => go(key)}>{label}</button>
-  );
+  const isAdmin = user?.role === "admin";
+  const isStaff = user?.role === "staff" || isAdmin;
+
+  const [tab, setTab] = useState("browse");
+  const [items, setItems] = useState([]);
+  const [filters, setFilters] = useState({ q: "", category: "" });
+  const [suggestions, setSuggestions] = useState([]);
+  const [busy, setBusy] = useState(true);
+  const [toast, setToast] = useState(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackEnabled, setFeedbackEnabled] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [showQR, setShowQR] = useState(false);
+  const [dark, setDark] = useState(() => (localStorage.getItem("ksgTheme") || "light") === "dark");
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    localStorage.setItem("ksgTheme", dark ? "dark" : "light");
+  }, [dark]);
+
+  useEffect(() => {
+    api.get("/feedback/status").then(r => setFeedbackEnabled(!!r.data.enabled)).catch(() => {});
+  }, []);
+
+  const notify = (text, kind = "ok") => {
+    setToast({ text, kind });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const loadItems = useCallback(async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.get("/items", { params: filters });
+      setItems(Array.isArray(data) ? data : []);
+    } catch {
+      notify("Failed to load items", "err");
+    } finally {
+      setBusy(false);
+    }
+  }, [filters]);
+
+  useEffect(() => { loadItems(); }, [loadItems]);
+
+  const onSearchChange = async (v) => {
+    setFilters({ ...filters, q: v });
+    trackEvent("search", { q: v });
+    if (v.length >= 3) setSuggestions(await getSuggestions(v));
+    else setSuggestions([]);
+  };
+
+  const tabs = [
+    { id: "browse", label: "Browse" },
+    { id: "lost", label: "Report Lost" },
+    ...(isStaff ? [{ id: "report", label: "Report Found" }] : []),
+    ...(isAdmin ? [{ id: "admin", label: "Admin Console" }] : []),
+  ];
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar" style={{ position: "relative", overflow: "visible" }}>
-        <div style={{ position: "relative" }}>
-          <button
-            type="button"
-            onClick={() => setShowAccount((s) => !s)}
-            style={{ background: "none", border: "none", cursor: "pointer", display: "flex", gap: 10, alignItems: "center", textAlign: "left", padding: 0, width: "100%" }}
-            title="Account menu"
-          >
-            <div className="brand-mark">KSG</div>
-            <div>
-              <strong>KSG Lost &amp; Found</strong>
-              <small style={{ display: "block" }}>Smart campus system</small>
-              <small className="muted" style={{ display: "block" }}>Tap logo for account {showAccount ? "▲" : "▼"}</small>
-            </div>
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" onClick={() => setShowLogin(true)} title="Staff Login">KSG</span>
+          <div>
+            <h1>Lost &amp; Found</h1>
+            <p>Kenya School of Government</p>
+          </div>
+        </div>
+
+        <div className="topbar-actions">
+          {feedbackEnabled && (
+            <button className="btn ghost" onClick={() => setShowFeedback(true)}>Feedback</button>
+          )}
+          <button className="theme-toggle" onClick={() => setDark(d => !d)} title={dark ? "Light mode" : "Dark mode"}>
+            {dark ? "☀️" : "🌙"}
           </button>
-          {showAccount && (
-            <div className="card" style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, minWidth: 250, zIndex: 50, padding: 14 }}>
-              {user ? (
-                <>
-                  <div className="user-box">
-                    <strong>{user.username || user.name || "User"}</strong>
-                    {user.email && <div className="muted">{user.email}</div>}
-                    {user.role && <div className="muted">{user.role}</div>}
-                    {mostUsedId && <div className="muted">Most used: {mostUsedId}</div>}
-                  </div>
-                  {user.role === "admin" && <button style={{ marginTop: 10, width: "100%" }} onClick={() => go("admin")}>Admin Panel</button>}
-                  {logout && <button className="btn-ghost" style={{ marginTop: 8, width: "100%" }} onClick={() => { logout(); setShowAccount(false); setPage("dashboard"); }}>Logout</button>}
-                </>
-              ) : (
-                <>
-                  <div className="user-box">
-                    <strong>Guest</strong>
-                    <div className="muted">Browse only. Login with @ksg.ac.ke to post or claim.</div>
-                  </div>
-                  <button style={{ marginTop: 10, width: "100%" }} onClick={() => go("login")}>Login</button>
-                </>
-              )}
+          <button className="btn ghost" onClick={() => setShowQR(s => !s)} title="QR Code">
+            📱
+          </button>
+          {user ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: "var(--green)" }}>
+                {user.username} ({user.role})
+              </span>
+              <button className="btn ghost" style={{ padding: "6px 10px", fontSize: 12 }} onClick={logout}>
+                Log out
+              </button>
             </div>
+          ) : (
+            <button onClick={() => setShowLogin(true)} title="Staff Login"
+              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, opacity: 0.6 }}>
+              🔒
+            </button>
           )}
         </div>
-        <nav className="side-nav">
-          {navBtn("dashboard", "Dashboard")}
-          {navBtn("items", "Items")}
-          {navBtn("feedback", "Feedback")}
-        </nav>
-      </aside>
-      <div className="content">
-        <header className="topbar">
-          <div><h1>{(TITLES[page] || TITLES.dashboard)[0]}</h1><p>{(TITLES[page] || TITLES.dashboard)[1]}</p></div>
-          <ThemeToggle />
-        </header>
-        {page === "login" && !user && <Login onSuccess={() => go("dashboard")} />}
-        {page === "dashboard" && <Dashboard mostUsedId={mostUsedId} refreshKey={refreshKey} onNavigate={go} />}
-        {page === "items" && (<>
-          {canPost ? (
-            <ItemForm onCreated={() => setRefreshKey((k) => k + 1)} />
-          ) : (
-            <div className="card">
-              <h3>{user ? "Posting restricted" : "Login required to post"}</h3>
-              <p className="muted">{user ? "Your account email is not @ksg.ac.ke, so you cannot post or claim. Open the KSG logo menu to logout and login with your KSG email." : "Guests can browse below. Login or register with your @ksg.ac.ke email to post an item or claim one."}</p>
-              {!user && <button onClick={() => go("login")}>Login / Register</button>}
+      </header>
+
+      <nav className="tabs">
+        {tabs.map(t => (
+          <button key={t.id} className={`tab ${tab === t.id ? "active" : ""}`}
+            onClick={() => { setTab(t.id); trackEvent("tab_switch", { tab: t.id }); }}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <main>
+        {tab === "browse" && (
+          <section>
+            <div className="filters">
+              <div style={{ flex: 1 }}>
+                <input placeholder="Search…" value={filters.q}
+                  onChange={e => onSearchChange(e.target.value)} />
+                {suggestions.length > 0 && (
+                  <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>
+                    Did you mean:&nbsp;
+                    {suggestions.map(s => (
+                      <button key={s} className="btn tiny ghost" style={{ marginLeft: 6 }}
+                        onClick={() => { setFilters({ ...filters, q: s }); setSuggestions([]); }}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-          <ItemList refreshKey={refreshKey} />
-        </>)}
-        {page === "feedback" && <FeedbackForm />}
-        {page === "admin" && user?.role === "admin" && <AdminPanel />}
-        {page === "admin" && user?.role !== "admin" && <div className="card"><p className="error">Admin only. Tap the KSG logo and login as admin.</p></div>}
-      </div>
+            {busy ? <p>Loading…</p> : (
+              <div className="grid">
+                {items.length === 0 && <div className="empty-state"><h3>No items found</h3></div>}
+                {items.map(i => (
+                  <ItemCard key={i._id} item={i} user={user} notify={notify} onChanged={loadItems} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        {tab === "lost" && (
+          <section className="panel">
+            <ReportLostForm notify={notify} onDone={async () => { await new Promise(r => setTimeout(r, 250)); await loadItems(); setTab("browse"); }} />
+          </section>
+        )}
+        {tab === "report" && isStaff && (
+          <section className="panel">
+            <ReportForm notify={notify} onDone={async () => { await new Promise(r => setTimeout(r, 250)); await loadItems(); setTab("browse"); }} />
+          </section>
+        )}
+        {tab === "admin" && isAdmin && (
+          <AdminPanel notify={notify} onFeedbackChange={setFeedbackEnabled} />
+        )}
+      </main>
+
+      {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} notify={notify} />}
+      {showLogin && <HiddenLogin onClose={() => setShowLogin(false)} notify={notify} />}
+
+      {showQR && (
+        <>
+          <div
+            onClick={() => setShowQR(false)}
+            style={{ position: "fixed", inset: 0, zIndex: 400, background: "rgba(0,0,0,0.25)" }}
+          />
+          <div style={{ position: "fixed", top: 90, right: 24, zIndex: 500 }}>
+            <QRCodeCard url={window.location.origin} onClose={() => setShowQR(false)} />
+          </div>
+        </>
+      )}
+
+      {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
+      <AccessibilityWidget />
     </div>
   );
 }
 
 export default function App() {
-  return (<AuthProvider><Shell /></AuthProvider>);
+  return <AuthProvider><Shell /></AuthProvider>;
 }
